@@ -22,7 +22,82 @@ public static class UIFactory {
         var text=Label(r,"Label",new Vector2(.5f,.5f),Vector2.zero,size-new Vector2(12,8),content,fontSize,TextAnchor.MiddleCenter); text.fontStyle=FontStyle.Bold;
         var navigation=button.navigation; navigation.mode=Navigation.Mode.None; button.navigation=navigation; return button;
     }
-    public static GameUI Build(GameManager game) {
+    static readonly Color Ivory = new Color(1f, .9f, .7f);
+    static readonly Color Bronze = new Color(.72f, .48f, .24f);
+    static readonly Color Green = new Color(.32f, .56f, .13f);
+
+    static void BuildAudioSettings(GameUI ui) {
+        var center = Vector2.one * .5f;
+        var card = Rect(ui.modal, "Audio Settings", center, Vector2.zero, new Vector2(960, 710));
+        ui.audioCard = card;
+        Panel(card, Color.clear);
+        var backing = Stretch(card, "Opaque Wood Backing");
+        backing.offsetMin = new Vector2(12, 12);
+        backing.offsetMax = new Vector2(-12, -12);
+        Panel(backing, new Color(.13f, .077f, .043f), false);
+        Panel(Stretch(card, "Wood Frame"), new Color(.16f, .085f, .045f), false);
+        var heading = Label(card, "Heading", center, new Vector2(0, 286),
+            new Vector2(850, 70), "CÀI ĐẶT ÂM THANH", 49, TextAnchor.MiddleCenter);
+        heading.color = Ivory;
+        heading.fontStyle = FontStyle.Bold;
+        Label(card, "Effects", center, new Vector2(-103, 173),
+            new Vector2(500, 55), "Hiệu ứng", 34).color = Ivory;
+        ui.mute = Button(card, "Effects Toggle", center, new Vector2(321, 173),
+            new Vector2(168, 58), "", 28);
+        var toggleLabel = ui.mute.GetComponentInChildren<Text>();
+        toggleLabel.rectTransform.sizeDelta = new Vector2(84, 52);
+        toggleLabel.color = Ivory;
+        var knob = Panel(Rect(ui.mute.transform, "Toggle Knob", center,
+            new Vector2(49, 0), new Vector2(31, 31)), Gold, false);
+        knob.rectTransform.localRotation = Quaternion.Euler(0, 0, 45);
+        ui.effectsKnob = knob.rectTransform;
+        Label(card, "Speaker", center, new Vector2(-380, 173),
+            new Vector2(55, 55), "◖))", 30, TextAnchor.MiddleCenter).color = Gold;
+        ui.volume = AudioSlider(card, "Âm lượng hiệu ứng", "◖))", 50, out ui.volumeText);
+        ui.audioClose = Button(card, "Close Audio Settings", center, new Vector2(0, -268),
+            new Vector2(440, 76), "ĐÓNG", 34);
+        ui.audioClose.GetComponentInChildren<Text>().color = Ivory;
+        card.gameObject.SetActive(false);
+    }
+
+    public static Slider AudioSlider(Transform parent, string caption, string symbol, float y, out Text value) {
+        var center = Vector2.one * .5f;
+        var row = Rect(parent, caption, center, new Vector2(0, y), new Vector2(810, 120));
+        Panel(Rect(row, "Divider", center, new Vector2(0, 60), new Vector2(810, 2)), Bronze, false);
+        Label(row, "Icon", center, new Vector2(-380, 19), new Vector2(55, 50),
+            symbol, 32, TextAnchor.MiddleCenter).color = Gold;
+        Label(row, "Label", center, new Vector2(-103, 19), new Vector2(500, 50),
+            caption, 34).color = Ivory;
+        value = Label(row, "Percent", center, new Vector2(339, 19),
+            new Vector2(130, 50), "", 34, TextAnchor.MiddleRight);
+        value.color = Ivory;
+
+        var control = Rect(row, "Slider", center, new Vector2(0, -32), new Vector2(750, 54));
+        Panel(control, Color.clear);
+        var slider = control.gameObject.AddComponent<Slider>();
+        Panel(Rect(control, "Track Border", center, Vector2.zero, new Vector2(750, 28)), Bronze, false);
+        Panel(Rect(control, "Track", center, Vector2.zero, new Vector2(744, 22)),
+            new Color(.075f, .06f, .05f), false);
+        var travel = Stretch(control, "Travel");
+        travel.offsetMin = new Vector2(14, 0);
+        travel.offsetMax = new Vector2(-14, 0);
+        var fill = Stretch(travel, "Fill");
+        fill.offsetMin = new Vector2(0, 18);
+        fill.offsetMax = new Vector2(0, -18);
+        Panel(fill, Green, false);
+        var handle = Rect(travel, "Handle", center, Vector2.zero, new Vector2(38, 0));
+        var diamond = Rect(handle, "Bronze Knob", center, Vector2.zero, new Vector2(28, 28));
+        diamond.localRotation = Quaternion.Euler(0, 0, 45);
+        Panel(diamond, Bronze, false);
+        var face = Rect(diamond, "Gold Face", center, Vector2.zero, new Vector2(20, 20));
+        slider.targetGraphic = Panel(face, Gold, false);
+        slider.fillRect = fill;
+        slider.handleRect = handle;
+        slider.navigation = new Navigation { mode = Navigation.Mode.None };
+        return slider;
+    }
+
+    public static GameUI Build(GameManager game, bool sceneLevelPicker = false, bool singleRowHud = false) {
         var canvasRoot=new GameObject("Coursework UI",typeof(RectTransform),typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster),typeof(GameUI));
         var canvas=canvasRoot.GetComponent<Canvas>(); canvas.renderMode=RenderMode.ScreenSpaceOverlay; canvas.sortingOrder=50;
         var scaler=canvasRoot.GetComponent<CanvasScaler>(); scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize; scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=.5f;
@@ -30,14 +105,41 @@ public static class UIFactory {
         var ui=canvasRoot.GetComponent<GameUI>(); ui.safeRoot=safe;
         ui.world=Stretch(safe,"World Overlay");
         var hud=Stretch(safe,"HUD"); ui.hud=hud.gameObject;
-        var bar=Rect(hud,"Top Bar",new Vector2(.5f,1),new Vector2(0,-16),new Vector2(1872,128)); bar.anchorMin=new Vector2(0,1); bar.anchorMax=new Vector2(1,1); bar.sizeDelta=new Vector2(-48,128); Panel(bar,Dark,false);
-        ui.title=Label(bar,"Title",new Vector2(0,1),new Vector2(24,-14),new Vector2(1120,42),"THAP DEFENSE",32); ui.title.color=Gold; ui.title.fontStyle=FontStyle.Bold;
-        ui.status=Label(bar,"Stats",new Vector2(0,1),new Vector2(24,-68),new Vector2(1120,42),"",29);
-        ui.pause=Button(bar,"Pause",new Vector2(1,1),new Vector2(-510,-22),new Vector2(150,76),"TẠM DỪNG",23);
-        ui.speed=Button(bar,"Speed",new Vector2(1,1),new Vector2(-410,-22),new Vector2(90,76),"1x");
-        ui.settings=Button(bar,"Settings",new Vector2(1,1),new Vector2(-210,-22),new Vector2(190,76),"CÀI ĐẶT",25);
-        ui.home=Button(bar,"Home",new Vector2(1,1),new Vector2(-20,-22),new Vector2(180,76),"MENU",25);
-        var picker=Rect(hud,"Tower Selector",new Vector2(.5f,0),new Vector2(0,22),new Vector2(1000,100)); Panel(picker,Dark,false);
+        var bar=Rect(hud,"Top Bar",new Vector2(.5f,1),new Vector2(0,-16),new Vector2(1872,128)); bar.anchorMin=new Vector2(0,1); bar.anchorMax=new Vector2(1,1); bar.sizeDelta=new Vector2(-48,128);
+        float hudRowY = singleRowHud ? -4 : -63;
+        var levelBadge = Rect(bar, "Level Badge", new Vector2(0, 1),
+            new Vector2(8, -4), new Vector2(singleRowHud ? 170 : 196, singleRowHud ? 66 : 49));
+        Panel(levelBadge, Dark, false);
+        ui.title = Label(levelBadge, "Title", Vector2.one * .5f, Vector2.zero,
+            new Vector2(166, 38), "", 28, TextAnchor.MiddleCenter);
+        ui.title.color = Gold;
+        ui.title.fontStyle = FontStyle.Bold;
+        ui.title.resizeTextForBestFit = true;
+        ui.title.resizeTextMinSize = 16;
+        ui.title.resizeTextMaxSize = 28;
+        string[] statIcons = { "heart", "gold", "wave", "kills" };
+        string[] statLabels = { "MÁU", "VÀNG", "ĐỢT", "ĐÃ HẠ" };
+        ui.hudStats = new Text[statIcons.Length];
+        for (int i = 0; i < statIcons.Length; i++) {
+            var badge = Rect(bar, statLabels[i] + " Badge", new Vector2(0, 1),
+                new Vector2((singleRowHud ? 190 : 8) + i * 212, hudRowY), new Vector2(198, 66));
+            Panel(badge, Dark, false);
+            var sprite = LevelFrameSkin.HudIcon(statIcons[i]);
+            var icon = Panel(Rect(badge, "Icon", new Vector2(0, .5f),
+                new Vector2(12, 0), new Vector2(42, 42)), Color.white, false);
+            icon.sprite = sprite;
+            icon.preserveAspect = true;
+            icon.enabled = sprite != null;
+            ui.hudStats[i] = Label(badge, "Value", new Vector2(0, .5f),
+                new Vector2(59, 0), new Vector2(129, 46), "", 21);
+            ui.hudStats[i].color = Ivory;
+            ui.hudStats[i].fontStyle = FontStyle.Bold;
+        }
+        ui.pause=Button(bar,"Pause",new Vector2(1,1),new Vector2(-438,hudRowY),new Vector2(184,66),"TẠM DỪNG",23);
+        ui.speed=Button(bar,"Speed",new Vector2(1,1),new Vector2(-330,hudRowY),new Vector2(96,66),"1x");
+        ui.settings=Button(bar,"Settings",new Vector2(1,1),new Vector2(-152,hudRowY),new Vector2(166,66),"CÀI ĐẶT",25);
+        ui.home=Button(bar,"Home",new Vector2(1,1),new Vector2(-6,hudRowY),new Vector2(134,66),"MENU",25);
+        var picker=Rect(hud,"Tower Selector",new Vector2(.5f,0),new Vector2(0,22),new Vector2(1000,100));
         ui.towerButtons=new Button[4];
         for(int i=0;i<4;i++) ui.towerButtons[i]=Button(picker,"Tower "+i,new Vector2(0,.5f),new Vector2(10+i*247,0),new Vector2(237,82),"",25);
         ui.startWave=Button(hud,"Start Wave",new Vector2(1,0),new Vector2(-24,142),new Vector2(350,82),"BẮT ĐẦU ĐỢT",26);
@@ -63,17 +165,40 @@ public static class UIFactory {
         var card=Rect(ui.modal,"Card",new Vector2(.5f,.5f),Vector2.zero,new Vector2(920,640)); Panel(card,Dark); ui.modalCard=card;
         ui.modalTitle=Label(card,"Heading",new Vector2(.5f,1),new Vector2(0,-28),new Vector2(840,66),"",44,TextAnchor.MiddleCenter); ui.modalTitle.color=Gold;
         ui.modalMessage=Label(card,"Message",new Vector2(.5f,1),new Vector2(0,-108),new Vector2(800,136),"",29,TextAnchor.MiddleCenter);
+        var results = Rect(card, "Victory Results", new Vector2(.5f, 1),
+            new Vector2(0, -109), new Vector2(790, 232));
+        ui.victoryResults = results.gameObject;
+        ui.victoryLevel = Label(results, "Level", new Vector2(.5f, 1), Vector2.zero,
+            new Vector2(770, 38), "", 24, TextAnchor.MiddleCenter);
+        ui.victoryLevel.color = Ivory;
+        string[] resultLabels = { "ĐÃ HẠ", "ĐỢT HOÀN THÀNH", "MÁU THÀNH" };
+        string[] resultIcons = { "kills", "wave", "heart" };
+        ui.victoryStats = new Text[3];
+        for (int i = 0; i < resultLabels.Length; i++) {
+            var tile = Rect(results, "Stat " + i, new Vector2(.5f, 1),
+                new Vector2((i - 1) * 245, -55), new Vector2(228, 155));
+            Panel(tile, Dark, false);
+            var icon = Panel(Rect(tile, "Icon", new Vector2(.5f, 1),
+                new Vector2(0, -10), new Vector2(42, 42)), Color.white, false);
+            icon.sprite = LevelFrameSkin.HudIcon(resultIcons[i]);
+            icon.enabled = icon.sprite != null;
+            icon.preserveAspect = true;
+            ui.victoryStats[i] = Label(tile, "Value", new Vector2(.5f, 1),
+                new Vector2(0, -54), new Vector2(194, 48), "", 38, TextAnchor.MiddleCenter);
+            ui.victoryStats[i].fontStyle = FontStyle.Bold;
+            ui.victoryStats[i].color = Gold;
+            Label(tile, "Caption", new Vector2(.5f, 1), new Vector2(0, -108),
+                new Vector2(208, 34), resultLabels[i], 20, TextAnchor.MiddleCenter).color = Ivory;
+        }
+        results.gameObject.SetActive(false);
         ui.resume=Button(card,"Resume",new Vector2(.5f,1),new Vector2(0,-278),new Vector2(720,76),"TIẾP TỤC");
         ui.retry=Button(card,"Retry",new Vector2(.5f,1),new Vector2(0,-366),new Vector2(720,76),"CHƠI LẠI");
         ui.modalHome=Button(card,"Home",new Vector2(.5f,1),new Vector2(0,-454),new Vector2(720,76),"VỀ MENU");
         ui.close=Button(card,"Close",new Vector2(.5f,0),new Vector2(0,30),new Vector2(720,70),"ĐÓNG");
-        ui.mute=Button(card,"Mute",new Vector2(.5f,1),new Vector2(0,-260),new Vector2(720,70),"ÂM THANH");
-        var sliderRect=Rect(card,"Volume",new Vector2(.5f,1),new Vector2(0,-368),new Vector2(720,70)); var slider=sliderRect.gameObject.AddComponent<Slider>();
-        Panel(sliderRect,new Color(.18f,.25f,.3f));
-        var handle=Rect(sliderRect,"Handle",new Vector2(.5f,.5f),Vector2.zero,new Vector2(40,-20)); var handleImage=Panel(handle,Gold); slider.handleRect=handle; slider.targetGraphic=handleImage; slider.direction=Slider.Direction.LeftToRight; slider.minValue=0; slider.maxValue=1; ui.volume=slider;
-        ui.volumeText=Label(card,"Volume Value",new Vector2(.5f,1),new Vector2(0,-336),new Vector2(720,38),"",26,TextAnchor.MiddleCenter);
-        ui.levelButtons=new Button[game.database.levels.Length];
-        for(int i=0;i<ui.levelButtons.Length;i++) ui.levelButtons[i]=Button(card,"Level "+i,new Vector2(.5f,1),new Vector2(0,-264-i*100),new Vector2(760,82),game.database.levels[i].title,27);
+        BuildAudioSettings(ui);
+        ui.sceneLevelPicker = sceneLevelPicker;
+        ui.levelButtons=new Button[sceneLevelPicker ? 3 : game.database.levels.Length];
+        for(int i=0;i<ui.levelButtons.Length;i++) ui.levelButtons[i]=Button(card,"Level "+i,new Vector2(.5f,1),new Vector2(0,-250-i*88),new Vector2(760,82),sceneLevelPicker ? $"Level {i + 1:00}" : game.database.levels[i].title,27);
         ui.modal.gameObject.SetActive(false); hud.gameObject.SetActive(false); ui.world.gameObject.SetActive(false);
         return ui;
     }

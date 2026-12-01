@@ -5,7 +5,10 @@ namespace ThapDefense.Coursework {
 public class GameManager : MonoBehaviour {
     public GameDatabase database;
     public Transform[] waypoints;
+    public Vector3[][] alternatePaths;
     public System.Func<EnemyAgent, bool> EnemyBlocker;
+    public bool UseMordrak { get; set; }
+    public bool UseAshstormDragon { get; set; }
     public bool UseTowerSheets { get; set; }
     public BuildSite[] sites;
     public Bounds[] roadBounds;
@@ -85,9 +88,181 @@ public class GameManager : MonoBehaviour {
     public EnemyAgent Spawn(EnemyType type,float hpMultiplier=1, float laneOffset=0) {
         if(!RuntimeRoot || Flow.IsTerminal || Flow.State==GameState.Menu) return null;
         var enemy=Instantiate(enemyPrefab,LanePoint(0,laneOffset),Quaternion.identity,RuntimeRoot);
-        enemy.Initialize(this,database.Enemy(type),hpMultiplier,laneOffset); Enemies.Add(enemy); Spawned++; ui.RegisterEnemy(enemy);
-        if(type==EnemyType.Boss) Boss=enemy; return enemy;
+        int route = alternatePaths == null ? 0 : Random.Range(0, alternatePaths.Length + 1);
+        if (UseMordrak && type == EnemyType.Boss && alternatePaths?.Length > 0) route = 1;
+        var path = route == 0 ? null : alternatePaths[route - 1];
+        enemy.Initialize(this,database.Enemy(type),hpMultiplier,laneOffset,path); Enemies.Add(enemy); Spawned++; ui.RegisterEnemy(enemy);
+        if (type == EnemyType.Boss) {
+            Boss = enemy;
+            if (UseAshstormDragon) StartCoroutine(Ashstorm(enemy, RuntimeRoot));
+            if (UseMordrak) StartCoroutine(MordrakSiege(enemy, RuntimeRoot));
+        }
+        return enemy;
     }
+    static Sprite[] mordrakEffects;
+
+    static Sprite[] MordrakEffects() {
+        if (mordrakEffects != null) return mordrakEffects;
+        var asset = Resources.Load<TextAsset>("LevelArt/MordrakShell");
+        if (!asset) return null;
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!texture.LoadImage(asset.bytes, true) || texture.width != 2172 || texture.height != 724) {
+            Destroy(texture);
+            return null;
+        }
+        texture.wrapMode = TextureWrapMode.Clamp;
+        mordrakEffects = new Sprite[7];
+        for (int i = 0; i < mordrakEffects.Length; i++) {
+            int left = Mathf.RoundToInt(i * texture.width / 8f);
+            int right = Mathf.RoundToInt((i + 1) * texture.width / 8f);
+            var rect = new Rect(left, texture.height - 500, right - left, 240);
+            var pivot = i < 3 ? new Vector2(.74f, .57f) : new Vector2(.5f, .08f);
+            mordrakEffects[i] = Sprite.Create(texture, rect, pivot, i < 3 ? 540 : 220);
+        }
+        return mordrakEffects;
+    }
+
+    bool SiegeActive(Transform match) => match && RuntimeRoot == match && !Flow.IsTerminal;
+
+    System.Collections.IEnumerator MordrakSiege(EnemyAgent boss, Transform match) {
+        float nextVolley = Time.time + 6f;
+        while (boss && boss.IsAlive && SiegeActive(match)) {
+            if (Time.time < nextVolley) { yield return null; continue; }
+            nextVolley = Time.time + 6f;
+
+            var candidates = new List<TowerAgent>();
+            foreach (var site in sites)
+                if (site && site.Tower) candidates.Add(site.Tower);
+            if (candidates.Count == 0) continue;
+            var tower = candidates[Random.Range(0, candidates.Count)];
+            var targetSite = tower.Site;
+            var destination = targetSite.transform.position;
+
+            boss.SetSiegeFrame(1);
+            yield return new WaitForSeconds(.18f);
+            if (!boss || !boss.IsAlive || !SiegeActive(match)) break;
+            boss.SetSiegeFrame(3);
+            yield return new WaitForSeconds(.20f);
+            if (!boss || !boss.IsAlive || !SiegeActive(match)) break;
+            boss.SetSiegeFrame(4);
+            StartCoroutine(MordrakShell(boss.transform.position, destination, tower, targetSite, match));
+            yield return new WaitForSeconds(.16f);
+            if (!boss || !boss.IsAlive || !SiegeActive(match)) break;
+            boss.SetSiegeFrame(5);
+            yield return new WaitForSeconds(1.54f);
+            if (!boss || !boss.IsAlive || !SiegeActive(match)) break;
+            boss.SetSiegeFrame(3);
+            yield return new WaitForSeconds(.30f);
+            if (!boss || !boss.IsAlive || !SiegeActive(match)) break;
+            boss.SetSiegeFrame(4);
+            StartCoroutine(MordrakShell(boss.transform.position, destination, tower, targetSite, match));
+            yield return new WaitForSeconds(.16f);
+            if (boss && boss.IsAlive) boss.SetSiegeFrame(-1);
+        }
+        if (boss && boss.IsAlive) boss.SetSiegeFrame(-1);
+    }
+
+    System.Collections.IEnumerator MordrakShell(Vector3 origin, Vector3 destination,
+        TowerAgent tower, BuildSite site, Transform match) {
+        var frames = MordrakEffects();
+        var shot = new GameObject("Mordrak Shell").AddComponent<SpriteRenderer>();
+        shot.transform.SetParent(match, false);
+        shot.sortingOrder = 25;
+        origin += new Vector3(Mathf.Sign(destination.x - origin.x) * .35f, .85f);
+        var delta = destination - origin;
+        shot.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg);
+        float duration = Mathf.Clamp(delta.magnitude / 12f, .18f, .8f);
+        for (float t = 0; t < duration && SiegeActive(match); t += Time.deltaTime) {
+            shot.transform.position = Vector3.Lerp(origin, destination, t / duration);
+            shot.sprite = frames != null ? frames[(int)(t / .065f) % 3] : DemoArt.Disc;
+            yield return null;
+        }
+        if (SiegeActive(match)) {
+            if (site && tower && site.Tower == tower && ++tower.SiegeHits >= tower.Level) {
+                site.Tower = null;
+                site.SetVisible(true);
+                if (SelectedTower == tower) SelectedTower = null;
+                tower.gameObject.SetActive(false);
+                Destroy(tower.gameObject);
+            }
+            shot.transform.position = destination;
+            shot.transform.rotation = Quaternion.identity;
+            if (frames != null) {
+                for (int i = 3; i < frames.Length && SiegeActive(match); i++) {
+                    shot.sprite = frames[i];
+                    yield return new WaitForSeconds(.1f);
+                }
+            } else Effect(destination, new Color(1f, .45f, .1f));
+        }
+        if (shot) Destroy(shot.gameObject);
+    }
+
+    static Sprite[] ashstormFrames;
+
+    static Sprite[] AshstormFrames() {
+        if (ashstormFrames != null) return ashstormFrames;
+        var source = Resources.Load<TextAsset>("LevelArt/AshstormImpact");
+        if (!source) return null;
+        var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+        if (!texture.LoadImage(source.bytes, true) || texture.width != 2172 || texture.height != 724) {
+            Destroy(texture);
+            return null;
+        }
+        texture.wrapMode = TextureWrapMode.Clamp;
+        int[] edges = { 240, 500, 794, 1080, 1370, 1655, 1935 };
+        int[] centers = { 367, 650, 950, 1235, 1510, 1810 };
+        ashstormFrames = new Sprite[6];
+        for (int i = 0; i < ashstormFrames.Length; i++) {
+            int width = edges[i + 1] - edges[i];
+            ashstormFrames[i] = Sprite.Create(texture, new Rect(edges[i], 0, width, 360),
+                new Vector2((centers[i] - edges[i]) / (float)width, 85f / 360f),
+                185, 0, SpriteMeshType.FullRect);
+        }
+        return ashstormFrames;
+    }
+
+    System.Collections.IEnumerator Ashstorm(EnemyAgent dragon, Transform matchRoot) {
+        dragon.CastAshstorm();
+        var candidates = new System.Collections.Generic.List<TowerAgent>();
+        foreach (var site in sites)
+            if (site && site.Tower) candidates.Add(site.Tower);
+        if (candidates.Count == 0) yield break;
+
+        var tower = candidates[Random.Range(0, candidates.Count)];
+        var target = tower.Site;
+        var frames = AshstormFrames();
+        var effect = new GameObject("Ashstorm Mark").AddComponent<SpriteRenderer>();
+        effect.transform.SetParent(matchRoot, false);
+        effect.transform.position = target.transform.position;
+        effect.sortingOrder = 10;
+
+        float time = 0f;
+        while (time < 1f && matchRoot && RuntimeRoot == matchRoot && !Flow.IsTerminal) {
+            effect.sprite = frames != null ? frames[Mathf.Min(2, (int)(time * 3f))] : DemoArt.Disc;
+            if (frames == null) effect.color = new Color(1f, .65f, .15f, .5f);
+            yield return null;
+            time += Time.deltaTime;
+        }
+        if (matchRoot && RuntimeRoot == matchRoot && !Flow.IsTerminal) {
+            if (target && tower && target.Tower == tower) {
+                target.Tower = null;
+                target.SetVisible(true);
+                if (SelectedTower == tower) SelectedTower = null;
+                tower.gameObject.SetActive(false);
+                Destroy(tower.gameObject);
+            }
+            effect.sortingOrder = 25;
+            if (frames != null) {
+                for (int i = 3; i < frames.Length; i++) {
+                    if (!effect || Flow.IsTerminal) break;
+                    effect.sprite = frames[i];
+                    yield return new WaitForSeconds(.12f);
+                }
+            } else Effect(effect.transform.position, new Color(1f, .65f, .15f));
+        }
+        if (effect) Destroy(effect.gameObject);
+    }
+
     public Vector3 LanePoint(int index, float offset) {
         var point = waypoints[index].position;
         if (offset == 0) return point;

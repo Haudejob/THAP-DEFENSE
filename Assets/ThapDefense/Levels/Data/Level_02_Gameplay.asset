@@ -1,0 +1,260 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 25f3d60d2ab73fe45820adec8e659e79, type: 3}
+  m_Name: Level_02_Gameplay
+  m_EditorClassIdentifier: Assembly-CSharp::ThapDefense.Coursework.GameDatabase
+  towers:
+  - type: 0
+    displayName: "TH\xC1P CUNG"
+    description: "B\u1EAFn nhanh \u2022 \u0111\u01A1n m\u1EE5c ti\xEAu"
+    spriteKey: tower_archer
+    price: 60
+    damageType: 0
+    penetration: 0
+    splashRadius: 0
+    projectileSpeed: 10
+    color: {r: 0.55, g: 0.85, b: 0.3, a: 1}
+    levels:
+    - upgradeCost: 0
+      damage: 20
+      range: 3.1
+      interval: 0.6
+      slowFactor: 1
+      slowDuration: 0
+    - upgradeCost: 70
+      damage: 32
+      range: 3.5
+      interval: 0.5
+      slowFactor: 1
+      slowDuration: 0
+    - upgradeCost: 110
+      damage: 48
+      range: 3.9
+      interval: 0.42
+      slowFactor: 1
+      slowDuration: 0
+  - type: 1
+    displayName: "TH\xC1P PH\xC1O"
+    description: "S\xE1t th\u01B0\u01A1ng v\xF9ng \u2022 n\u1ED5 lan"
+    spriteKey: tower_cannon
+    price: 100
+    damageType: 0
+    penetration: 0
+    splashRadius: 1.05
+    projectileSpeed: 7
+    color: {r: 1, g: 0.58, b: 0.2, a: 1}
+    levels:
+    - upgradeCost: 0
+      damage: 36
+      range: 3.3
+      interval: 1.4
+      slowFactor: 1
+      slowDuration: 0
+    - upgradeCost: 110
+      damage: 58
+      range: 3.6
+      interval: 1.25
+      slowFactor: 1
+      slowDuration: 0
+    - upgradeCost: 170
+      damage: 88
+      range: 3.9
+      interval: 1.1
+      slowFactor: 1
+      slowDuration: 0
+  - type: 2
+    displayName: "TH\xC1P PH\xC9P"
+    description: "Ph\xE9p \u2022 xuy\xEAn 60% kh\xE1ng ph\xE9p"
+    spriteKey: tower_magic
+    price: 90
+    damageType: 1
+    penetration: 0.6
+    splashRadius: 0
+    projectileSpeed: 8
+    color: {r: 0.8, g: 0.4, b: 1, a: 1}
+    levels:
+    - upgradeCost: 0
+      damage: 26
+      range: 3.2
+      interval: 0.95
+      slowFactor: 1
+      slowDuration: 0
+    - upgradeCost: 100
+      damage: 44
+      range: 3.6
+      interval: 0.83
+      slowFactor: 1
+      slowDuration: 0
+    - upgradeCost: 160
+      damage: 70
+      range: 4
+      interval: 0.7
+      slowFactor: 1
+      slowDuration: 0
+  - type: 3
+    displayName: "TH\xC1P B\u0102NG"
+    description: "L\xE0m ch\u1EADm \u2022 h\u1ED7 tr\u1EE3 ph\xF2ng th\u1EE7"
+    spriteKey: tower_ice
+    price: 75
+    damageType: 1
+    penetration: 0.15
+    splashRadius: 0
+    projectileSpeed: 8
+    color: {r: 0, g: 1, b: 1, a: 1}
+    levels:
+    - upgradeCost: 0
+      damage: 8
+      range: 2.9
+      interval: 1
+      slowFactor: 0.55
+      slowDuration: 1.8
+    - upgradeCost: 85
+      damage: 13
+      range: 3.2
+      interval: 0.9
+      slowFactor: 0.5
+      slowDuration: 2
+    - upgradeCost: 130
+      damage: 20
+      range: 3.5
+      interval: 0.8
+      slowFactor: 0.45
+      slowDuration: 2.2
+  enemies:
+  - type: 0
+    displayName: Goblin
+    spriteKey: enemy_goblin
+    hp: 40
+    speed: 1.85
+    size: 0.5
+    armor: 0
+    magicResistance: 0
+    reward: 10
+    castleDamage: 1
+    color: {r: 0.4, g: 0.75, b: 0.25, a: 1}
+  - type: 1
+    displayName: Skeleton
+    spriteKey: enemy_skeleton
+    hp: 80
+    speed: 1.3
+    size: 0.55
+    armor: 0.12
+    magicResistance: 0.05
+    reward: 14
+    castleDamage: 1
+    color: {r: 0.86, g: 0.85, b: 0.72, a: 1}
+  - type: 2
+    displayName: Orc
+    spriteKey: enemy_orc
+    hp: 190
+    speed: 0.9
+    size: 0.75
+    armor: 0.4
+    magicResistance: 0.18
+    reward: 25
+    castleDamage: 2
+    color: {r: 0.35, g: 0.56, b: 0.32, a: 1}
+  - type: 3
+    displayName: VARKHAZAN
+    spriteKey: enemy_orc_boss
+    hp: 1200
+    speed: 0.65
+    size: 1.05
+    armor: 0.5
+    magicResistance: 0.3
+    reward: 120
+    castleDamage: 6
+    color: {r: 0.58, g: 0.25, b: 0.6, a: 1}
+  waves:
+  - title: "Trinh s\xE1t Goblin"
+    healthMultiplier: 1
+    restSeconds: 3
+    bonusGold: 30
+    groups:
+    - enemy: 0
+      count: 7
+      interval: 0.85
+  - title: "\u0110\u1ED9i qu\xE2n x\u01B0\u01A1ng"
+    healthMultiplier: 1.1
+    restSeconds: 3
+    bonusGold: 35
+    groups:
+    - enemy: 0
+      count: 5
+      interval: 0.75
+    - enemy: 1
+      count: 4
+      interval: 0.75
+  - title: "Orc gi\xE1p th\xE9p"
+    healthMultiplier: 1.2
+    restSeconds: 3
+    bonusGold: 45
+    groups:
+    - enemy: 1
+      count: 6
+      interval: 0.8
+    - enemy: 2
+      count: 3
+      interval: 0.9
+  - title: "\u0110\u1EA1i qu\xE2n ti\u1EBFn c\xF4ng"
+    healthMultiplier: 1.3
+    restSeconds: 3
+    bonusGold: 60
+    groups:
+    - enemy: 0
+      count: 8
+      interval: 0.7
+    - enemy: 1
+      count: 5
+      interval: 0.7
+    - enemy: 2
+      count: 4
+      interval: 0.8
+  - title: "Orc ch\xFAa xu\u1EA5t tr\u1EADn"
+    healthMultiplier: 1.4
+    restSeconds: 3
+    bonusGold: 100
+    groups:
+    - enemy: 1
+      count: 6
+      interval: 0.75
+    - enemy: 2
+      count: 6
+      interval: 0.85
+    - enemy: 0
+      count: 7
+      interval: 0.52
+  - title: Ashen Pass Last Stand
+    healthMultiplier: 1.45
+    restSeconds: 3
+    bonusGold: 125
+    groups:
+    - enemy: 2
+      count: 7
+      interval: 0.72
+    - enemy: 0
+      count: 8
+      interval: 0.47
+    - enemy: 3
+      count: 1
+      interval: 0.85
+  levels:
+  - title: "Th\u1EA3o nguy\xEAn"
+    description: "B\u1EA3o v\u1EC7 l\xE2u \u0111\xE0i qua 5 \u0111\u1EE3t qu\xE1i."
+    startingGold: 180
+    castleHP: 20
+    healthMultiplier: 1
+  - title: "Th\u1EA3o nguy\xEAn \u2022 Th\u1EED th\xE1ch"
+    description: "C\xF9ng b\u1EA3n \u0111\u1ED3, qu\xE1i kh\u1ECFe h\u01A1n 25%. M\u1EDF sau khi th\u1EAFng m\xE0n th\u01B0\u1EDDng."
+    startingGold: 200
+    castleHP: 20
+    healthMultiplier: 1.25

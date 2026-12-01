@@ -6,6 +6,7 @@ public class EnemyAgent : MonoBehaviour {
     readonly List<SlowEffect> slows=new List<SlowEffect>(3);
     GameManager game;
     int waypoint;
+    Vector3[] alternatePath;
     float laneOffset;
     bool resolved;
     float flashUntil;
@@ -13,6 +14,8 @@ public class EnemyAgent : MonoBehaviour {
     SpriteRenderer body;
     EnemySheetVisual sheet;
     Color color;
+    float castUntil;
+    bool siegeBraced;
     public EnemyDefinition Definition {get;private set;}
     public float HP {get;private set;}
     public float MaxHP {get;private set;}
@@ -20,10 +23,11 @@ public class EnemyAgent : MonoBehaviour {
     public float HealthFraction=>MaxHP>0?HP/MaxHP:0;
     public bool IsAlive=>!resolved && HP>0 && gameObject.activeSelf;
     public float SpeedFactor {get {float factor=1; for(int i=slows.Count-1;i>=0;i--) {if(slows[i].until<=Time.time) slows.RemoveAt(i); else factor=Mathf.Min(factor,slows[i].factor);} return factor;}}
-    public void Initialize(GameManager owner,EnemyDefinition definition,float multiplier, float offset=0) {
+    public void Initialize(GameManager owner,EnemyDefinition definition,float multiplier, float offset=0, Vector3[] path = null) {
+        alternatePath = path;
         game=owner; laneOffset=offset; Definition=definition; HP=MaxHP=definition.hp*Mathf.Max(.1f,multiplier); waypoint=1; resolved=false;
         var collider=GetComponent<CircleCollider2D>(); if(collider) collider.radius=definition.size*.5f;
-        if (owner.UseTowerSheets) sheet = EnemySheetVisual.Create(transform, definition);
+        if (owner.UseTowerSheets) sheet = EnemySheetVisual.Create(transform, definition, owner.UseAshstormDragon && definition.type == EnemyType.Boss, owner.UseMordrak && definition.type == EnemyType.Boss);
         if (sheet) { var original = GetComponent<SpriteRenderer>(); if (original) original.enabled = false; }
         else BuildVisual();
     }
@@ -47,7 +51,7 @@ public class EnemyAgent : MonoBehaviour {
     }
     void Update() {
         if(!game || !game.Flow.CanBuild || resolved) return;
-        if (game.EnemyBlocker?.Invoke(this) != true) {
+        if (!siegeBraced && Time.time >= castUntil && game.EnemyBlocker?.Invoke(this) != true) {
             var previous = transform.position;
             Advance(Time.deltaTime);
             if (sheet && IsAlive) sheet.Move(transform.position.x - previous.x, SpeedFactor, Time.deltaTime);
@@ -55,12 +59,24 @@ public class EnemyAgent : MonoBehaviour {
         if(visual) visual.localPosition=Vector3.up*Mathf.Sin(Time.time*10+DistanceTravelled)*.025f;
         if(body) body.color=Time.time<flashUntil?Color.white:SpeedFactor<1?Color.cyan:color;
     }
+    public void SetSiegeFrame(int frame) {
+        siegeBraced = frame >= 0;
+        if (sheet) sheet.SiegeFrame(frame);
+    }
+
+    public void CastAshstorm() {
+        castUntil = Time.time + 1.2f;
+        if (sheet) sheet.CastAshstorm();
+    }
+
     public void PlayAttack(float targetX) { if (sheet) sheet.Attack(targetX); }
     public void Advance(float seconds) {
-        if(!IsAlive || !game) return;
+        if(!IsAlive || !game || siegeBraced) return;
         float left=Definition.speed*SpeedFactor*Mathf.Max(0,seconds);
-        while(waypoint<game.waypoints.Length) {
-            var target=game.LanePoint(waypoint,laneOffset); float distance=Vector3.Distance(transform.position,target);
+        int pathLength = alternatePath?.Length ?? game.waypoints.Length;
+        while (waypoint < pathLength) {
+            var target = alternatePath == null ? game.LanePoint(waypoint, laneOffset) : alternatePath[waypoint];
+            float distance = Vector3.Distance(transform.position, target);
             float step=Mathf.Min(left,distance); transform.position=Vector3.MoveTowards(transform.position,target,step); DistanceTravelled+=step;
             if(distance>left) return;
             left-=distance; waypoint++;

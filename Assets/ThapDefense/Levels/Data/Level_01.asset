@@ -268,5 +268,5 @@ MonoBehaviour:
   - {x: 0.8971292, y: 0.3878852}
   gameplay: {fileID: 11400000, guid: 695fa0da1c98c4a48832820fcb91dc66, type: 2}
   startingGold: 180
-  castleHP: 20
+  castleHP: 5
   enemyHealthMultiplier: 1

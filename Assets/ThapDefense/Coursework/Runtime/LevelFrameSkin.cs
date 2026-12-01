@@ -35,17 +35,41 @@ namespace ThapDefense.Coursework {
             image.color = Color.white;
         }
 
+        static readonly System.Collections.Generic.Dictionary<string, Sprite> HudIcons = new();
+
+        public static Sprite HudIcon(string name) {
+            if (HudIcons.TryGetValue(name, out var sprite)) return sprite;
+            var source = Resources.Load<TextAsset>("LevelArt/Hud/" + name);
+            if (!source) return null;
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!texture.LoadImage(source.bytes, true)) {
+                Object.Destroy(texture);
+                return null;
+            }
+            texture.wrapMode = TextureWrapMode.Clamp;
+            sprite = Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height),
+                Vector2.one * .5f);
+            HudIcons[name] = sprite;
+            return sprite;
+        }
+
         public static void Apply(GameUI ui) {
             if (!Load()) return;
             Apply(ui.menu.transform.Find("Menu Card")?.GetComponent<Image>(), large);
             Apply(ui.modalCard.GetComponent<Image>(), compact);
-            Apply(ui.hud.transform.Find("Top Bar")?.GetComponent<Image>(), bar);
-            Apply(ui.hud.transform.Find("Tower Selector")?.GetComponent<Image>(), bar);
+            if (ui.audioCard) Apply(ui.audioCard.Find("Wood Frame")?.GetComponent<Image>(), large);
+            Apply(ui.hud.transform.Find("Top Bar/Level Badge")?.GetComponent<Image>(), bar);
+            if (ui.victoryStats != null)
+                foreach (var stat in ui.victoryStats)
+                    Apply(stat.transform.parent.GetComponent<Image>(), compact);
+            if (ui.hudStats != null)
+                foreach (var stat in ui.hudStats)
+                    Apply(stat.transform.parent.GetComponent<Image>(), bar);
             Apply(ui.inspector.GetComponent<Image>(), compact);
             Apply(ui.bossPanel.GetComponent<Image>(), bar);
             foreach (var button in ui.GetComponentsInChildren<Button>(true)) {
-                bool mainAction = button == ui.play || button == ui.resume || button == ui.startWave
-                    || button == ui.upgrade || button.name == "Reinforcements";
+                bool mainAction = button == ui.play || button == ui.retry || button == ui.resume || button == ui.startWave
+                    || button == ui.upgrade || button == ui.mute || button.name == "Reinforcements";
                 StyleButton(button, mainAction ? primary : secondary);
             }
         }

@@ -17,14 +17,15 @@ public class Projectile : MonoBehaviour {
         transform.localScale=tower.type==TowerType.Archer?new Vector3(.3f,.08f,1):Vector3.one*(tower.type==TowerType.Cannon?.19f:.15f);
         if (!owner.UseTowerSheets) return;
         flightSprites = ProjectileSheetArt.Load(tower.type, towerLevel);
-        if (flightSprites == null) return;
+        if (flightSprites == null || flightSprites.Length == 0 || !flightSprites[0]) return;
 
         transform.localScale = Vector3.one;
         renderer.sprite = flightSprites[0];
         renderer.color = Color.white;
+        if (flightSprites.Length < 2) return;
         var wake = new GameObject("Flight Trail");
         wake.transform.SetParent(transform, false);
-        wake.transform.localPosition = Vector3.left * renderer.sprite.bounds.size.x * .33f;
+        wake.transform.localPosition = Vector3.left * flightSprites[0].bounds.size.x * .33f;
         trail = wake.AddComponent<SpriteRenderer>();
         trail.sprite = flightSprites[1];
         trail.sortingOrder = renderer.sortingOrder - 1;

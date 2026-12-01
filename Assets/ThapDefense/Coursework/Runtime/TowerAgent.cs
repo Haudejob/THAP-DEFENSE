@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 namespace ThapDefense.Coursework {
 public class TowerAgent : MonoBehaviour, IPointerClickHandler {
+    public int SiegeHits { get; internal set; }
     public void OnPointerClick(PointerEventData data) {if(Owner) Owner.Select(this);}
     public GameManager Owner {get;private set;}
     public BuildSite Site {get;private set;}

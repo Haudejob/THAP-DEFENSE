@@ -14,3 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ThapDefense.Levels.LevelCatalog
   levels:
   - {fileID: 11400000, guid: ac7255c42582db74ca03663eba1b5273, type: 2}
+  - {fileID: 11400000, guid: 558cf54a052248f0aef65f51f28321ae, type: 2}
+  - {fileID: 11400000, guid: 1f970cdb44c443dabdff3e7170bad623, type: 2}

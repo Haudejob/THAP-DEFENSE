@@ -4,7 +4,6 @@ namespace ThapDefense.Coursework {
 public class WaveManager : MonoBehaviour {
     GameManager game;
     Coroutine running;
-    public int FormationSize { get; set; } = 1;
     public int Current {get;private set;}
     public bool Spawning {get;private set;}
     public bool Waiting {get;private set;}
@@ -17,15 +16,15 @@ public class WaveManager : MonoBehaviour {
     }
     IEnumerator RunWave(WaveDefinition definition) {
         Spawning=true; game.Sound(Cue.Wave);
-        foreach(var group in definition.groups) for(int i=0;i<group.count;) {
-            if(game.Flow.IsTerminal) yield break;
-            int batch = Mathf.Min(Mathf.Max(1, FormationSize), group.count - i);
-            for (int slot = 0; slot < batch; slot++) {
-                float offset = (slot - (batch - 1) * .5f) * .34f;
-                game.Spawn(group.enemy, definition.healthMultiplier * game.database.levels[game.LevelIndex].healthMultiplier, offset);
+        foreach (var group in definition.groups) {
+            for (int i = 0; i < group.count; i++) {
+                if (game.Flow.IsTerminal) yield break;
+                float healthMultiplier = definition.healthMultiplier
+                    * game.database.levels[game.LevelIndex].healthMultiplier;
+                game.Spawn(group.enemy, healthMultiplier, 0f);
+                float delay = Mathf.Max(.15f, group.interval * Random.Range(.65f, 1.35f));
+                yield return new WaitForSeconds(delay);
             }
-            i += batch;
-            yield return new WaitForSeconds(group.interval * batch);
         }
         Spawning=false;
         while(game.Enemies.Count>0 && !game.Flow.IsTerminal) yield return null;

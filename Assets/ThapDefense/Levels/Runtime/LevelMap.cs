@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 namespace ThapDefense.Levels {
 [Serializable] public class BuildZone { public Vector2[] vertices=Array.Empty<Vector2>(); }
+[Serializable] public class EnemyRoute { public Vector2[] points = Array.Empty<Vector2>(); }
 [CreateAssetMenu(menuName="THAP DEFENSE/Level Map")]
 public class LevelMap : ScriptableObject {
  public string levelId="Level_01";
@@ -11,6 +12,8 @@ public class LevelMap : ScriptableObject {
  public bool hasSpawn,hasCastle;
  public Vector2 spawn,castle;
  public Vector2[] waypoints=Array.Empty<Vector2>();
+ public Vector2[] extraRallyPoints = Array.Empty<Vector2>();
+ public EnemyRoute[] alternateRoutes = Array.Empty<EnemyRoute>();
  public BuildZone[] buildZones=Array.Empty<BuildZone>();
  public Vector2[] towerSites=Array.Empty<Vector2>();
  public ThapDefense.Coursework.GameDatabase gameplay;
@@ -36,6 +39,13 @@ public class LevelMap : ScriptableObject {
     if(i>1) {var a=waypoints[i-1]-waypoints[i-2];var b=waypoints[i]-waypoints[i-1];if(Mathf.Abs(Cross(a,b))<.000001f&&Vector2.Dot(a,b)<0)e.Add("Đường quay ngược chồng đoạn trước.");}
    }
    if(SelfIntersects(waypoints,false)) e.Add("Đường đi tự giao nhau.");
+  }
+  if (alternateRoutes != null) foreach (var route in alternateRoutes) {
+   var points = route?.points;
+   if (points == null || points.Length < 2 || Array.Exists(points, p => !ValidPoint(p))
+       || Vector2.Distance(points[0], spawn) > .0001f
+       || Vector2.Distance(points[points.Length - 1], castle) > .0001f
+       || SelfIntersects(points, false)) e.Add("Tuyến phụ không hợp lệ.");
   }
   if(buildZones==null||buildZones.Length==0) e.Add("Chưa có vùng xây tháp.");
   else foreach(var z in buildZones) {

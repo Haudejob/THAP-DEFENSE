@@ -79,8 +79,15 @@ namespace ThapDefense.Levels {
             var direction = (game.waypoints[index + 1].position - game.waypoints[index - 1].position).normalized;
             Vector2 side = new Vector2(-direction.y, direction.x);
             health = SoldierHP;
+            SoldierSheetVisual.Create(game.RuntimeRoot, rally, true);
             for (int i = -1; i <= 1; i++) {
-                var body = ThapDefense.DemoArt.Part(squad, "Soldier", ThapDefense.DemoArt.Disc,
+                var body = SoldierSheetVisual.Create(squad, side * (i * .26f));
+                if (body) {
+                    body.flipX = direction.x > 0;
+                    soldiers.Add(body);
+                    continue;
+                }
+                body = ThapDefense.DemoArt.Part(squad, "Soldier", ThapDefense.DemoArt.Disc,
                     new Color(.22f, .55f, .90f), side * (i * .26f), Vector2.one * .24f, 19);
                 ThapDefense.DemoArt.Part(body.transform, "Shield", ThapDefense.DemoArt.Diamond,
                     Color.white, Vector2.zero, new Vector2(.46f, .60f), 20);
@@ -97,16 +104,23 @@ namespace ThapDefense.Levels {
 
             if (nextAttack.TryGetValue(enemy, out float due) && Time.time < due) return true;
             nextAttack[enemy] = Time.time + .85f;
+            foreach (var soldier in soldiers) soldier.GetComponent<SoldierSheetVisual>()?.Attack(enemy.transform.position.x);
             enemy.ReceiveDamage(6 * soldiers.Count, DamageType.Physical);
             if (!enemy.IsAlive) {
                 nextAttack.Remove(enemy);
                 return true;
             }
 
+            enemy.PlayAttack(soldiers[soldiers.Count - 1].transform.position.x);
             health -= enemy.Definition.type == EnemyType.Boss ? 30 : 10 + 5 * enemy.Definition.castleDamage;
-            if (health > 0) return true;
             int casualty = soldiers.Count - 1;
-            Destroy(soldiers[casualty].gameObject);
+            var animation = soldiers[casualty].GetComponent<SoldierSheetVisual>();
+            if (health > 0) {
+                animation?.Hit();
+                return true;
+            }
+            if (animation) animation.Fall(game.RuntimeRoot);
+            else Destroy(soldiers[casualty].gameObject);
             soldiers.RemoveAt(casualty);
             health = SoldierHP;
             if (soldiers.Count > 0) return true;
@@ -118,3 +132,5 @@ namespace ThapDefense.Levels {
         }
     }
 }
+
+

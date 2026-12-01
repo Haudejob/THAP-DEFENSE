@@ -14,6 +14,7 @@ public class TowerAgent : MonoBehaviour, IPointerClickHandler {
     int invested;
     float cooldown;
     Transform turret,decor;
+    TowerSheetVisual sheetVisual;
     LineRenderer ring;
     Material ringMaterial;
     public void Initialize(GameManager game,BuildSite site,TowerDefinition definition) {
@@ -29,6 +30,10 @@ public class TowerAgent : MonoBehaviour, IPointerClickHandler {
         decor=new GameObject("Upgrade Stars").transform; decor.SetParent(root,false);
         turret=new GameObject("Aiming").transform; turret.SetParent(root,false);
         var imported=SpriteLibrary.Find(Definition.spriteKey);
+        if (Owner.UseTowerSheets && TowerSheetVisual.TryAttach(Definition.type, root, turret, out sheetVisual)) {
+            UpdateDecor();
+            return;
+        }
         if(imported) SpriteLibrary.Part(turret,"PNG",imported,Color.white,Vector2.zero,Vector2.one*1.1f);
         else {
             SpriteLibrary.Part(root,"Shadow",DemoArt.Disc,new Color(0,0,0,.25f),new Vector2(.06f,-.07f),new Vector2(1.05f,.8f),9);
@@ -49,7 +54,7 @@ public class TowerAgent : MonoBehaviour, IPointerClickHandler {
         for(int i=decor.childCount-1;i>=0;i--) {decor.GetChild(i).gameObject.SetActive(false); Destroy(decor.GetChild(i).gameObject);}
         for(int i=0;i<Level;i++) SpriteLibrary.Part(decor,"Level Star",DemoArt.Diamond,new Color(1,.84f,.25f),new Vector2((i-(Level-1)*.5f)*.18f,-.35f),Vector2.one*.13f,18);
     }
-    public void LevelUp() {if(Level>=3) return; invested+=UpgradeCost; Level++; UpdateDecor(); Owner.Effect(transform.position,Color.yellow);}
+    public void LevelUp() {if(Level>=3) return; invested+=UpgradeCost; Level++; if (sheetVisual) sheetVisual.SetLevel(Level); UpdateDecor(); Owner.Effect(transform.position,Color.yellow);}
     public void CycleTarget() {Targeting=(TargetMode)(((int)Targeting+1)%3);}
     public EnemyAgent AcquireTarget() {
         EnemyAgent best=null; float bestValue=float.NegativeInfinity;
@@ -66,7 +71,8 @@ public class TowerAgent : MonoBehaviour, IPointerClickHandler {
         var direction=target.transform.position-transform.position;
         turret.localRotation=Quaternion.Euler(0,0,Mathf.Atan2(direction.y,direction.x)*Mathf.Rad2Deg);
         var projectile=Instantiate(Owner.projectilePrefab,transform.position+direction.normalized*.3f,Quaternion.identity,Owner.RuntimeRoot);
-        projectile.Launch(Owner,target,Definition,Stats);
+        projectile.Launch(Owner,target,Definition,Stats,Level);
+        if (sheetVisual) sheetVisual.PlayShot();
         Owner.Sound(Definition.type==TowerType.Cannon?Cue.Blast:Definition.type==TowerType.Ice?Cue.Ice:Cue.Shot);
         return projectile;
     }
@@ -80,4 +86,9 @@ public class TowerAgent : MonoBehaviour, IPointerClickHandler {
     void OnDestroy() {if(ringMaterial) Destroy(ringMaterial);}
 }
 }
+
+
+
+
+
 

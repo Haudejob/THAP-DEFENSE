@@ -37,20 +37,25 @@ public class LevelScene : MonoBehaviour {
   var root=new GameObject("Independent Level Gameplay");root.SetActive(false);root.transform.SetParent(transform,false);
   var game=root.AddComponent<GameManager>();
   liveDatabase=Instantiate(level.gameplay);
+  liveDatabase.Enemy(EnemyType.Boss).displayName = "VOLCANIC ORC KING";
+  foreach (var tower in liveDatabase.towers) tower.projectileSpeed *= .75f;
   liveDatabase.levels=new[]{new ThapDefense.Coursework.LevelDefinition{title=level.levelId,description="Bản đồ độc lập",startingGold=level.startingGold,castleHP=level.castleHP,healthMultiplier=level.enemyHealthMultiplier}};
   game.database=liveDatabase;game.enemyPrefab=enemyPrefab;game.towerPrefab=towerPrefab;game.projectilePrefab=projectilePrefab;
   game.waves=root.AddComponent<WaveManager>();game.audioManager=root.AddComponent<AudioManager>();
   game.waypoints=new Transform[level.waypoints.Length];
   for(int i=0;i<game.waypoints.Length;i++) {var p=new GameObject("Waypoint_"+i.ToString("00")).transform;p.SetParent(root.transform,false);p.position=level.World(level.waypoints[i]);game.waypoints[i]=p;}
   game.sites=new BuildSite[level.towerSites.Length];
-  for(int i=0;i<game.sites.Length;i++) {var p=new GameObject("BuildSite_"+i.ToString("00"));p.transform.SetParent(root.transform,false);p.transform.position=level.World(level.towerSites[i]);var sr=p.AddComponent<SpriteRenderer>();sr.sprite=ThapDefense.DemoArt.Disc;sr.color=new Color(.4f,.8f,.5f,.65f);sr.sortingOrder=4;p.transform.localScale=Vector3.one*level.towerRadius*2;p.AddComponent<CircleCollider2D>().radius=.5f;game.sites[i]=p.AddComponent<BuildSite>();}
+  for(int i=0;i<game.sites.Length;i++) {var p=new GameObject("BuildSite_"+i.ToString("00"));p.transform.SetParent(root.transform,false);p.transform.position=level.World(level.towerSites[i]);var sr=p.AddComponent<SpriteRenderer>();sr.sprite=ThapDefense.DemoArt.Disc;sr.color=Color.clear;sr.sortingOrder=4;p.transform.localScale=Vector3.one*level.towerRadius*2;p.AddComponent<CircleCollider2D>().radius=.5f;game.sites[i]=p.AddComponent<BuildSite>();}
   // Fixed sites were checked against exact segments, avoiding diagonal-road bounding boxes.
   game.roadBounds=Array.Empty<Bounds>();
   var castle=new GameObject("Level Castle");castle.transform.SetParent(root.transform,false);castle.transform.position=level.World(level.castle);castle.AddComponent<CastleView>();game.castleVisual=castle.transform;
   game.ui=UIFactory.Build(game);
   ((RectTransform)game.ui.inspector.transform).anchoredPosition=new Vector2(24,22);
   game.waves.FormationSize=3;
+  game.UseTowerSheets=true;
   root.AddComponent<ReinforcementSkill>().Initialize(game);
+  root.AddComponent<LevelMusic>().Initialize(game.ui);
+  LevelFrameSkin.Apply(game.ui);
   root.SetActive(true);
   game.gameObject.AddComponent<LevelSiteGuard>().Initialize(game,level);
  }
@@ -58,6 +63,11 @@ public class LevelScene : MonoBehaviour {
  void OnDrawGizmosSelected() {if(!level||level.waypoints==null)return;Gizmos.color=Color.yellow;for(int i=0;i<level.waypoints.Length;i++){var p=level.World(level.waypoints[i]);Gizmos.DrawWireSphere(p,.08f);if(i>0)Gizmos.DrawLine(level.World(level.waypoints[i-1]),p);}}
 }
 }
+
+
+
+
+
 
 
 

@@ -6,6 +6,7 @@ public class GameManager : MonoBehaviour {
     public GameDatabase database;
     public Transform[] waypoints;
     public System.Func<EnemyAgent, bool> EnemyBlocker;
+    public bool UseTowerSheets { get; set; }
     public BuildSite[] sites;
     public Bounds[] roadBounds;
     public EnemyAgent enemyPrefab;
@@ -122,6 +123,8 @@ public class GameManager : MonoBehaviour {
     void OnDestroy() {Time.timeScale=1;}
 }
 }
+
+
 
 
 

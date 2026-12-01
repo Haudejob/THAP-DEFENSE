@@ -11,6 +11,7 @@ public class EnemyAgent : MonoBehaviour {
     float flashUntil;
     Transform visual;
     SpriteRenderer body;
+    EnemySheetVisual sheet;
     Color color;
     public EnemyDefinition Definition {get;private set;}
     public float HP {get;private set;}
@@ -22,7 +23,9 @@ public class EnemyAgent : MonoBehaviour {
     public void Initialize(GameManager owner,EnemyDefinition definition,float multiplier, float offset=0) {
         game=owner; laneOffset=offset; Definition=definition; HP=MaxHP=definition.hp*Mathf.Max(.1f,multiplier); waypoint=1; resolved=false;
         var collider=GetComponent<CircleCollider2D>(); if(collider) collider.radius=definition.size*.5f;
-        BuildVisual();
+        if (owner.UseTowerSheets) sheet = EnemySheetVisual.Create(transform, definition);
+        if (sheet) { var original = GetComponent<SpriteRenderer>(); if (original) original.enabled = false; }
+        else BuildVisual();
     }
     void BuildVisual() {
         var original=GetComponent<SpriteRenderer>(); if(original) original.enabled=false;
@@ -44,10 +47,15 @@ public class EnemyAgent : MonoBehaviour {
     }
     void Update() {
         if(!game || !game.Flow.CanBuild || resolved) return;
-        if (game.EnemyBlocker?.Invoke(this) != true) Advance(Time.deltaTime);
+        if (game.EnemyBlocker?.Invoke(this) != true) {
+            var previous = transform.position;
+            Advance(Time.deltaTime);
+            if (sheet && IsAlive) sheet.Move(transform.position.x - previous.x, SpeedFactor, Time.deltaTime);
+        }
         if(visual) visual.localPosition=Vector3.up*Mathf.Sin(Time.time*10+DistanceTravelled)*.025f;
         if(body) body.color=Time.time<flashUntil?Color.white:SpeedFactor<1?Color.cyan:color;
     }
+    public void PlayAttack(float targetX) { if (sheet) sheet.Attack(targetX); }
     public void Advance(float seconds) {
         if(!IsAlive || !game) return;
         float left=Definition.speed*SpeedFactor*Mathf.Max(0,seconds);
@@ -64,7 +72,9 @@ public class EnemyAgent : MonoBehaviour {
         float resistance=type==DamageType.Magic?Definition.magicResistance:Definition.armor;
         float dealt=Mathf.Max(0,power)*(1-Mathf.Clamp(resistance,0,.9f)*(1-Mathf.Clamp01(penetration)));
         HP=Mathf.Max(0,HP-dealt); flashUntil=Time.time+.08f;
-        if(HP<=0) {resolved=true; game.Resolve(this,true);} return dealt;
+        if(HP<=0) {resolved=true; if (sheet) sheet.Die(game.RuntimeRoot); game.Resolve(this,true); }
+        else if (sheet) sheet.Hit();
+        return dealt;
     }
     public void ApplySlow(float factor,float seconds) {
         if(!IsAlive || seconds<=0 || factor>=1) return;
@@ -75,4 +85,5 @@ public class EnemyAgent : MonoBehaviour {
     }
 }
 }
+
 

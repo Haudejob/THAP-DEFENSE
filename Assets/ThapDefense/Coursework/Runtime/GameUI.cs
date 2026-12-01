@@ -23,6 +23,8 @@ public class GameUI : MonoBehaviour {
     float nextRefresh;
     bool resumeAfterModal;
     string modalMode;
+    static string selectedSceneToPlay;
+    bool returnToPause;
     struct EnemyBar {public EnemyAgent enemy; public RectTransform root; public Image fill;}
     public void Initialize(GameManager manager) {
         game=manager;
@@ -30,7 +32,11 @@ public class GameUI : MonoBehaviour {
         menuSettings.onClick.AddListener(ShowSettings); settings.onClick.AddListener(ShowSettings);
         exit.gameObject.SetActive(!Application.isMobilePlatform && !Application.isEditor);
         exit.onClick.AddListener(Application.Quit);
-        home.onClick.AddListener(game.ReturnToMenu); modalHome.onClick.AddListener(game.ReturnToMenu);
+        home.onClick.AddListener(ConfirmMenu);
+        modalHome.onClick.AddListener(() => {
+            if (modalMode == "pause") ConfirmMenu();
+            else game.ReturnToMenu();
+        });
         pause.onClick.AddListener(()=>{game.Flow.Pause(); ShowModal("pause");});
         speed.onClick.AddListener(game.Flow.ToggleSpeed); startWave.onClick.AddListener(()=>game.waves.StartNext());
         upgrade.onClick.AddListener(()=>game.Upgrade(game.SelectedTower)); sell.onClick.AddListener(()=>game.Sell(game.SelectedTower));
@@ -62,12 +68,36 @@ public class GameUI : MonoBehaviour {
         }
         string scene = $"Level_{index + 1:00}";
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == scene) game.Begin(0);
-        else UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
+        else {
+            selectedSceneToPlay = scene;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
+        }
     }
+    internal bool ConsumeSelectedScene() {
+        if (!sceneLevelPicker || selectedSceneToPlay != game.gameObject.scene.name) return false;
+        selectedSceneToPlay = null;
+        return true;
+    }
+
+    void ConfirmMenu() {
+        returnToPause = modalMode == "pause";
+        resumeAfterModal = game.Flow.CanBuild;
+        if (resumeAfterModal) game.Flow.Pause();
+        ShowModal("confirmMenu");
+    }
+
     public void ShowLevels() {resumeAfterModal=false; ShowModal("levels");}
     public void ShowSettings() {resumeAfterModal=game.Flow.CanBuild; if(resumeAfterModal) game.Flow.Pause(); ShowModal("settings");}
-    public void CloseModal() {if(resumeAfterModal) game.Flow.Resume(); HideModal();}
-    void HideModal() {modal.gameObject.SetActive(false); modalMode=null; resumeAfterModal=false;}
+    public void CloseModal() {
+        if (modalMode == "confirmMenu" && returnToPause) {
+            returnToPause = false;
+            ShowModal("pause");
+            return;
+        }
+        if (resumeAfterModal) game.Flow.Resume();
+        HideModal();
+    }
+    void HideModal() {modal.gameObject.SetActive(false); modalMode=null; resumeAfterModal=false; returnToPause=false;}
     void ShowModal(string mode) {
         modalMode=mode; modal.gameObject.SetActive(true);
         bool showResults = victoryResults && mode == "end" && game.Flow.State == GameState.Victory;
@@ -79,8 +109,9 @@ public class GameUI : MonoBehaviour {
             victoryStats[1].text = $"{game.waves.Current}/{game.database.waves.Length}";
             victoryStats[2].text = $"{game.Castle.HP}/{game.Castle.MaxHP}";
         }
-        resume.gameObject.SetActive(mode=="pause"); retry.gameObject.SetActive(mode=="pause" || mode=="end"); modalHome.gameObject.SetActive(mode=="pause" || mode=="end");
-        close.gameObject.SetActive(mode=="settings" || mode=="levels"); mute.gameObject.SetActive(mode=="settings"); volume.gameObject.SetActive(mode=="settings"); volumeText.gameObject.SetActive(mode=="settings");
+        resume.gameObject.SetActive(mode=="pause"); retry.gameObject.SetActive(mode=="pause" || mode=="end"); modalHome.gameObject.SetActive(mode=="pause" || mode=="end" || mode=="confirmMenu");
+        close.gameObject.SetActive(mode=="settings" || mode=="levels" || mode=="confirmMenu");
+        if (close.gameObject.activeSelf) SetText(close, mode == "confirmMenu" ? "HỦY" : "ĐÓNG"); mute.gameObject.SetActive(mode=="settings"); volume.gameObject.SetActive(mode=="settings"); volumeText.gameObject.SetActive(mode=="settings");
         if (audioCard) {
             modalCard.gameObject.SetActive(mode != "settings");
             audioCard.gameObject.SetActive(mode == "settings");
@@ -88,8 +119,8 @@ public class GameUI : MonoBehaviour {
         if (musicSettings) musicSettings.SetActive(mode == "settings");
         if (mode == "settings") RefreshAudioSettings();
         foreach(var level in levelButtons) level.gameObject.SetActive(mode=="levels");
-        modalTitle.text=mode=="pause"?"TẠM DỪNG":mode=="settings"?"CÀI ĐẶT ÂM THANH":mode=="levels"?"CHỌN MÀN":game.Flow.State==GameState.Victory?"CHIẾN THẮNG!":"LÂU ĐÀI ĐÃ THẤT THỦ";
-        modalMessage.text=mode=="pause"?"Trận đấu đã dừng. Sẵn sàng tiếp tục?":mode=="settings"?"Bật/tắt tiếng hoặc chỉnh âm lượng hiệu ứng.":mode=="levels" && sceneLevelPicker?"Chọn chiến trường.":mode=="levels"?"Thảo nguyên: 5 đợt quái.\nThắng màn thường để mở bản thử thách trên cùng bản đồ.":$"Hạ {game.Kills} quái • Đợt {game.waves.Current}/{game.database.waves.Length}\nLâu đài còn {game.Castle.HP}/{game.Castle.MaxHP} máu";
+        modalTitle.text=mode=="confirmMenu"?"VỀ MENU?":mode=="pause"?"TẠM DỪNG":mode=="settings"?"CÀI ĐẶT ÂM THANH":mode=="levels"?"CHỌN MÀN":game.Flow.State==GameState.Victory?"CHIẾN THẮNG!":"LÂU ĐÀI ĐÃ THẤT THỦ";
+        modalMessage.text=mode=="confirmMenu"?"Bạn có muốn về menu? Tiến trình trận hiện tại sẽ bị mất.":mode=="pause"?"Trận đấu đã dừng. Sẵn sàng tiếp tục?":mode=="settings"?"Bật/tắt tiếng hoặc chỉnh âm lượng hiệu ứng.":mode=="levels" && sceneLevelPicker?"Chọn chiến trường.":mode=="levels"?"Thảo nguyên: 5 đợt quái.\nThắng màn thường để mở bản thử thách trên cùng bản đồ.":$"Hạ {game.Kills} quái • Đợt {game.waves.Current}/{game.database.waves.Length}\nLâu đài còn {game.Castle.HP}/{game.Castle.MaxHP} máu";
     }
     void RefreshAudioSettings() {
         bool muted = game.audioManager.Muted;

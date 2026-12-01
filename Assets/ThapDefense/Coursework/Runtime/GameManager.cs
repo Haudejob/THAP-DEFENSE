@@ -48,7 +48,8 @@ public class GameManager : MonoBehaviour {
         }
         if(castleVisual) castleVisual.GetComponent<CastleView>()?.Initialize();
         waves.Initialize(this); audioManager.Initialize(this); ui.Initialize(this);
-        Initialized=true; ReturnToMenu();
+        Initialized = true;
+        if (!ui.ConsumeSelectedScene() || !Begin()) ReturnToMenu();
     }
     public bool Begin(int level=0) {
         if(!Initialized || level<0 || level>=database.levels.Length || (level>0 && !ChallengeUnlocked && !TestMode)) return false;

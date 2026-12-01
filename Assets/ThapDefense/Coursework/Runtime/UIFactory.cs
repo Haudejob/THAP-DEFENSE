@@ -153,14 +153,36 @@ public static class UIFactory {
         ui.bossText=Label(boss,"Boss Name",new Vector2(.5f,1),new Vector2(0,-2),new Vector2(620,38),"ORC BOSS",25,TextAnchor.MiddleCenter);
         var bossBack=Rect(boss,"Health",new Vector2(.5f,0),new Vector2(0,12),new Vector2(620,20)); Panel(bossBack,new Color(.2f,.1f,.12f),false);
         ui.bossFill=Panel(Stretch(bossBack,"Fill"),new Color(.8f,.16f,.25f),false);
-        var menu=Stretch(safe,"Main Menu"); Panel(menu,new Color(.025f,.055f,.09f,.86f)); ui.menu=menu.gameObject;
-        var menuCard=Rect(menu,"Menu Card",new Vector2(.5f,.5f),Vector2.zero,new Vector2(920,820)); Panel(menuCard,Dark);
-        Label(menuCard,"Game Title",new Vector2(.5f,1),new Vector2(0,-36),new Vector2(840,90),"THAP DEFENSE",60,TextAnchor.MiddleCenter).color=Gold;
-        Label(menuCard,"Instructions",new Vector2(.5f,1),new Vector2(0,-148),new Vector2(800,180),"BẢO VỆ LÂU ĐÀI\nChọn loại tháp rồi chạm ô xanh để xây.\nChạm tháp để nâng cấp hoặc bán.\nBắt đầu từng đợt khi đã sẵn sàng.",31,TextAnchor.MiddleCenter);
-        ui.play=Button(menuCard,"Play",new Vector2(.5f,1),new Vector2(0,-352),new Vector2(720,84),"CHƠI");
-        ui.levels=Button(menuCard,"Levels",new Vector2(.5f,1),new Vector2(0,-450),new Vector2(720,84),"CHỌN MÀN");
-        ui.menuSettings=Button(menuCard,"Settings",new Vector2(.5f,1),new Vector2(0,-548),new Vector2(720,84),"CÀI ĐẶT");
-        ui.exit=Button(menuCard,"Exit",new Vector2(.5f,1),new Vector2(0,-646),new Vector2(720,84),"THOÁT");
+        var menu = Stretch(safe, "Main Menu");
+        Panel(menu, new Color(.025f, .055f, .04f));
+        ui.menu = menu.gameObject;
+        var viewport = Stretch(menu, "Background Viewport");
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var media = Stretch(viewport, "Castle Background");
+        var image = media.gameObject.AddComponent<RawImage>();
+        image.raycastTarget = false;
+        var crop = media.gameObject.AddComponent<AspectRatioFitter>();
+        crop.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+        crop.aspectRatio = 16f / 9f;
+        menu.gameObject.AddComponent<MenuBackgroundVideo>().Initialize(image);
+
+        var menuCard = Rect(menu, "Menu Card", new Vector2(.28f, .5f),
+            Vector2.zero, new Vector2(684, 676));
+        Panel(menuCard, new Color(.08f, .05f, .027f, .94f));
+        var heading = Label(menuCard, "Game Title", new Vector2(.5f, 1),
+            new Vector2(0, -57), new Vector2(620, 100), "THAP DEFENSE", 66, TextAnchor.MiddleCenter);
+        heading.color = Gold;
+        heading.fontStyle = FontStyle.Bold;
+        Label(menuCard, "Subtitle", new Vector2(.5f, 1),
+            new Vector2(0, -160), new Vector2(600, 48), "BẢO VỆ LÂU ĐÀI", 28, TextAnchor.MiddleCenter).color = Ivory;
+        ui.play = Button(menuCard, "Play", new Vector2(.5f, 1),
+            new Vector2(0, -242), new Vector2(510, 82), "CHƠI", 34);
+        ui.levels = Button(menuCard, "Levels", new Vector2(.5f, 1),
+            new Vector2(0, -338), new Vector2(510, 72), "CHỌN MÀN", 29);
+        ui.menuSettings = Button(menuCard, "Settings", new Vector2(.5f, 1),
+            new Vector2(0, -424), new Vector2(510, 72), "CÀI ĐẶT", 29);
+        ui.exit = Button(menuCard, "Exit", new Vector2(.5f, 1),
+            new Vector2(0, -510), new Vector2(510, 72), "THOÁT", 29);
         ui.modal=Stretch(safe,"Modal"); Panel(ui.modal,new Color(0,0,0,.65f));
         var card=Rect(ui.modal,"Card",new Vector2(.5f,.5f),Vector2.zero,new Vector2(920,640)); Panel(card,Dark); ui.modalCard=card;
         ui.modalTitle=Label(card,"Heading",new Vector2(.5f,1),new Vector2(0,-28),new Vector2(840,66),"",44,TextAnchor.MiddleCenter); ui.modalTitle.color=Gold;
